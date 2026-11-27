@@ -21,19 +21,30 @@ public record FieldSpec(int number, String name, FieldType type, int maxLength, 
         }
     }
 
-    static FieldSpec fixed(int number, String name, int length) {
+    /**
+     * A data element of exactly {@code length} characters, with no length prefix on the
+     * wire. Public because declaring a dialect is the point of this class: a private
+     * switch definition is written from outside this package.
+     */
+    public static FieldSpec fixed(int number, String name, int length) {
         return new FieldSpec(number, name, FieldType.FIXED, length, false);
     }
 
-    static FieldSpec llvar(int number, String name, int maxLength) {
+    /** A variable-length data element carrying its length in two characters. */
+    public static FieldSpec llvar(int number, String name, int maxLength) {
         return new FieldSpec(number, name, FieldType.LLVAR, maxLength, false);
     }
 
-    static FieldSpec lllvar(int number, String name, int maxLength) {
+    /** A variable-length data element carrying its length in three characters. */
+    public static FieldSpec lllvar(int number, String name, int maxLength) {
         return new FieldSpec(number, name, FieldType.LLLVAR, maxLength, false);
     }
 
-    FieldSpec markSensitive() {
+    /**
+     * This spec, marked so the value never reaches a log, a dump or a bug report
+     * intact. Private-use fields in a dialect routinely carry track or PIN data.
+     */
+    public FieldSpec markSensitive() {
         return new FieldSpec(number, name, type, maxLength, true);
     }
 }
