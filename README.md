@@ -68,11 +68,44 @@ PAN digits; track data, PIN blocks and expiry dates have no safe partial form, s
 are replaced entirely. Parse exceptions never quote field contents, because a parse
 failure on a payments link is usually logged.
 
+## Authorisation idempotency
+
+`dev.hozaifa.iso8583.auth` builds on the parser to answer a different question: one tap
+produces several messages, so which of them is a new authorisation and which is the same
+one arriving again?
+
+```
+$ java -cp out dev.hozaifa.iso8583.auth.AuthDemo
+
+  AUTHORIZED       DE39=00 DE38=A00001  issuer consulted once for TERM0001/123456@1128084900
+  REPLAYED         DE39=00 DE38=A00001  answered from the stored response; the issuer was not asked again
+  REPLAYED         DE39=00 DE38=A00001  answered from the stored response; the issuer was not asked again
+  REPLAYED         DE39=00 DE38=A00001  answered from the stored response; the issuer was not asked again
+```
+
+Four messages, one approval code, one call to the issuer. The key is DE 41, 11, 13 and
+12 — the fields a retransmission repeats unchanged.
+
+DE 7 is deliberately excluded: transmission date and time is the time *this message* went
+on the wire, so a resend carries a new value and the two copies of one transaction key
+differently. DE 4 is excluded too, so that a retry disagreeing about the amount is raised
+as an error rather than authorised a second time. Adding either one makes the suite fail,
+which is the point of having it.
+
+It also covers the awkward cases: a duplicate arriving while the original is still in
+flight, a reversal sent twice, and a reversal that beats its own authorisation to the
+switch.
+
 ## Tests
 
 ```
-$ java -cp out dev.hozaifa.iso8583.Iso8583Tests
+$ ./build.sh
+
+== parser ==
 25 passed, 0 failed
+
+== authorisation idempotency ==
+33 passed, 0 failed
 ```
 
 No test runner, no dependencies. A JDK 17+ is the whole toolchain.
